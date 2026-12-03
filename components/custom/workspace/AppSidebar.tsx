@@ -3,11 +3,11 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useSession } from "next-auth/react";
 import { Orbit, Plus, RefreshCw, Store } from "lucide-react";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { UserMenu } from "@/components/custom/workspace/UserMenu";
 import {
   Sidebar,
   SidebarContent,
@@ -40,14 +40,11 @@ const initials = (value: string) =>
 
 export function AppSidebar() {
   const pathname = usePathname();
-  const { data: session } = useSession();
 
   // The list lives in the workspace provider, so a rename made in the agent
   // config panel shows up here immediately.
   const { agents, isLoading, error, refresh } = useWorkspaceAgents();
 
-  const user = session?.user;
-  const userName = user?.name ?? user?.email ?? "Guest";
 
   return (
     <Sidebar collapsible="icon">
@@ -163,13 +160,8 @@ export function AppSidebar() {
 
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip={userName} className="gap-2.5">
-              <Avatar size="sm" className="shrink-0">
-                <AvatarImage src={user?.image ?? undefined} alt="" />
-                <AvatarFallback>{initials(userName)}</AvatarFallback>
-              </Avatar>
-              <span className="truncate font-medium">{userName}</span>
-            </SidebarMenuButton>
+            {/* Opens the account menu, which is where Sign out lives. */}
+            <UserMenu />
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>

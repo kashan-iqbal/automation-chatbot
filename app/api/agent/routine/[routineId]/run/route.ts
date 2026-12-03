@@ -41,7 +41,14 @@ export async function POST(
       // 409: the request was understood, but the routine is busy.
       return NextResponse.json(
         { message: result.message, reason: result.reason, runId: result.runId },
-        { status: result.reason === "not_found" ? 404 : 409 }
+        {
+          status:
+            result.reason === "not_found"
+              ? 404
+              : result.reason === "not_configured"
+                ? 503
+                : 409,
+        }
       );
     }
 

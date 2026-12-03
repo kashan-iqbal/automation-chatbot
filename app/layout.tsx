@@ -7,9 +7,12 @@ import { Figtree } from "next/font/google";
 const figtree = Figtree({ subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Next.js Premium Startup Boilerplate",
+  title: {
+    default: "Orbit — Automate the work you repeat every day",
+    template: "%s",
+  },
   description:
-    "Created using the ultimate interactive Next.js stack generator CLI.",
+    "Orbit agents remember their instructions, use the tools you connect, run on a schedule, and report back when the work is done.",
 };
 
 export default function RootLayout({
@@ -19,7 +22,9 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body style={{ margin: 0, padding: 0 }} className={figtree.className}>
+      {/* Margin is already reset by Tailwind's preflight; the inline style
+          was fighting the token-based layout. */}
+      <body className={figtree.className}>
         <AuthProvider>
           <Toaster>{children}</Toaster>
         </AuthProvider>

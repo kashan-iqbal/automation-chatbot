@@ -3,8 +3,12 @@ import "server-only";
 import { and, eq, inArray } from "drizzle-orm";
 
 import { RoutineRuns, Routines, db } from "@/db";
-import { inngest } from "@/lib/inngest/client";
-import { ROUTINE_RUN_EVENT } from "@/lib/inngest/routines";
+import { inngest, isInngestConfigured } from "@/lib/inngest/client";
+import {
+  ROUTINE_RUN_EVENT,
+  STUCK_QUEUED_MS,
+  STUCK_RUNNING_MS,
+} from "@/lib/inngest/routines";
 
 /**
  * Starting a routine now, on demand.
@@ -19,7 +23,7 @@ export type TriggerOutcome =
   | { ok: true; runId: string; routineName: string; scheduledFor: string }
   | {
       ok: false;
-      reason: "not_found" | "already_running";
+      reason: "not_found" | "already_running" | "not_configured";
       message: string;
       runId?: string;
     };
@@ -34,6 +38,22 @@ export async function triggerRoutineNow({
   routineId: string;
   userEmail: string;
 }): Promise<TriggerOutcome> {
+  /**
+   * Checked before the run row is written.
+   *
+   * Sending the event is what actually starts the work, so without this a
+   * misconfigured key would leave a "queued" row that nothing can execute -
+   * and the unique index would then block re-queueing that slot.
+   */
+  if (!isInngestConfigured()) {
+    return {
+      ok: false,
+      reason: "not_configured",
+      message:
+        "Inngest is not configured, so the routine cannot be started. Set a real INNGEST_EVENT_KEY.",
+    };
+  }
+
   // Ownership is part of the lookup: another user's id matches no row.
   const [routine] = await db
     .select({
@@ -57,7 +77,12 @@ export async function triggerRoutineNow({
   // against the database rather than UI state, so a second browser tab, the
   // chat and the Run button all see the same answer.
   const [inFlight] = await db
-    .select({ id: RoutineRuns.id, status: RoutineRuns.status })
+    .select({
+      id: RoutineRuns.id,
+      status: RoutineRuns.status,
+      createdAt: RoutineRuns.createdAt,
+      startedAt: RoutineRuns.startedAt,
+    })
     .from(RoutineRuns)
     .where(
       and(
@@ -68,12 +93,45 @@ export async function triggerRoutineNow({
     .limit(1);
 
   if (inFlight) {
-    return {
-      ok: false,
-      reason: "already_running",
-      message: `${routine.name} is already running. Wait for it to finish.`,
-      runId: inFlight.id,
-    };
+    /**
+     * An in-flight row only blocks a new run while it is plausibly alive.
+     *
+     * A run whose event never reached a worker - because Inngest was
+     * misconfigured, or the app was never synced - stays "queued" forever,
+     * and would then block this routine permanently. The hourly recovery
+     * sweep cannot help, because it is itself an Inngest cron: when Inngest
+     * is the thing that is broken, the recovery never runs either.
+     *
+     * So the check is made here too, on the path the user is actually
+     * pressing.
+     */
+    const since = (inFlight.startedAt ?? inFlight.createdAt).getTime();
+    const limit =
+      inFlight.status === "running" ? STUCK_RUNNING_MS : STUCK_QUEUED_MS;
+    const abandoned = Date.now() - since > limit;
+
+    if (!abandoned) {
+      return {
+        ok: false,
+        reason: "already_running",
+        message: `${routine.name} is already running. Wait for it to finish.`,
+        runId: inFlight.id,
+      };
+    }
+
+    console.warn(
+      `[routine-trigger] reclaiming abandoned run ${inFlight.id} (${inFlight.status})`
+    );
+
+    await db
+      .update(RoutineRuns)
+      .set({
+        status: "failed",
+        finishedAt: new Date(),
+        error:
+          "This run never reached a worker. Check that Inngest is configured and the app is synced.",
+      })
+      .where(eq(RoutineRuns.id, inFlight.id));
   }
 
   const scheduledFor = new Date();

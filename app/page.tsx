@@ -1,511 +1,250 @@
-"use client";
-import React, { useEffect, useRef } from "react";
 import Link from "next/link";
-import { useSession } from "next-auth/react";
-import axios from "axios";
+import {
+  ArrowRight,
+  CalendarClock,
+  History,
+  Monitor,
+  Plug,
+  Sparkles,
+} from "lucide-react";
 
-export default function Home() {
-  const { data } = useSession();
+import { Button } from "@/components/ui/button";
+import { UserSync } from "@/components/custom/UserSync";
+import { AgentPreview } from "@/components/custom/marketing/AgentPreview";
+import { SiteFooter } from "@/components/custom/marketing/SiteFooter";
+import { SiteHeader } from "@/components/custom/marketing/SiteHeader";
 
-  // Strict Mode runs effects twice in dev; only sync a given email once.
-  const syncedEmail = useRef<string | null>(null);
+/**
+ * Everything claimed on this page is something the product does. No logos it
+ * has not earned, no metrics it cannot show, no testimonials.
+ */
+const STEPS = [
+  {
+    title: "Connect what it needs",
+    body: "Authorize Gmail, Notion and the rest from the Tools tab. The agent only ever sees what you connect, and you can disconnect any of it in one click.",
+  },
+  {
+    title: "Describe the outcome",
+    body: "Say what you want done and when. The agent drafts the routine — steps, schedule, tools — and shows it to you before anything is saved.",
+  },
+  {
+    title: "It runs without you",
+    body: "The schedule fires on its own, step by step, with retries. Every run is recorded: what it did, which tools it used, and what came back.",
+  },
+];
 
-  useEffect(() => {
-    const email = data?.user?.email;
-    if (!email || syncedEmail.current === email) return;
-    syncedEmail.current = email;
+const CAPABILITIES = [
+  {
+    icon: Plug,
+    title: "Connected tools",
+    body: "Gmail and Notion today, with Slack, Calendar, GitHub and more in the catalog. Connect and disconnect from inside the agent.",
+  },
+  {
+    icon: CalendarClock,
+    title: "Routines on a schedule",
+    body: "Daily, weekly, weekdays or one-off, in your own timezone — correct across daylight-saving changes, and never run twice.",
+  },
+  {
+    icon: Monitor,
+    title: "Its own VM desktop",
+    body: "When no connected app fits, the agent opens a real browser in its own cloud desktop. Watch it work, and sign in yourself when a site asks.",
+  },
+  {
+    icon: History,
+    title: "Execution history",
+    body: "Every run keeps its output, the tools it called and a step log — so you can see what happened while you were not watching.",
+  },
+];
 
-    const saveUser = async () => {
-      try {
-        const { data: result } = await axios.get("/api/user");
-        console.log("User synced:", result);
-      } catch (error) {
-        syncedEmail.current = null; // allow a retry on the next render
-        if (axios.isAxiosError(error)) {
-          console.error(
-            "Error creating user:",
-            error.response?.status,
-            error.response?.data ?? error.message
-          );
-        } else {
-          console.error("Error creating user:", error);
-        }
-      }
-    };
+export default function HomePage() {
+  return (
+    <div className="flex min-h-svh flex-col bg-background">
+      <UserSync />
+      <SiteHeader />
 
-    void saveUser();
-  }, [data]);
+      <main className="flex-1">
+        {/* Hero */}
+        <section className="mx-auto w-full max-w-6xl px-5 pt-16 pb-20 lg:pt-24">
+          <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16">
+            <div>
+              <span className="inline-flex items-center gap-1.5 rounded-full border bg-muted/40 px-3 py-1 text-xs font-medium text-muted-foreground">
+                <Sparkles className="size-3.5" />
+                Recurring AI agent bots
+              </span>
 
-  return <h1>HI there {data?.user?.name}</h1>;
+              <h1 className="mt-6 text-5xl font-semibold tracking-tight text-balance sm:text-6xl">
+                Automate the work you repeat every day.
+              </h1>
+
+              <p className="mt-5 max-w-xl text-lg leading-relaxed text-muted-foreground text-pretty">
+                Orbit agents remember their instructions, use the tools you
+                connect, run on a schedule, and tell you what they did when the
+                work is finished.
+              </p>
+
+              <div className="mt-8 flex flex-wrap items-center gap-2.5">
+                <Button
+                  size="lg"
+                  render={<Link href="/workspace/create-agent" />}
+                  nativeButton={false}
+                >
+                  Create an agent
+                  <ArrowRight />
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  render={<Link href="#how-it-works" />}
+                  nativeButton={false}
+                >
+                  See how it runs
+                </Button>
+              </div>
+
+              <p className="mt-5 text-xs text-muted-foreground">
+                Sign in with Google or GitHub. No card, nothing to install.
+              </p>
+            </div>
+
+            <AgentPreview />
+          </div>
+        </section>
+
+        {/* How it works */}
+        <section id="how-it-works" className="border-t bg-muted/25">
+          <div className="mx-auto w-full max-w-6xl px-5 py-20">
+            <h2 className="max-w-2xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+              Three steps, then it looks after itself.
+            </h2>
+
+            <div className="mt-12 grid gap-px overflow-hidden rounded-xl border bg-border sm:grid-cols-3">
+              {STEPS.map((step, index) => (
+                <div key={step.title} className="bg-background p-6">
+                  <span className="flex size-7 items-center justify-center rounded-lg bg-primary text-xs font-semibold text-primary-foreground">
+                    {index + 1}
+                  </span>
+                  <h3 className="mt-4 font-medium">{step.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {step.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Capabilities */}
+        <section id="capabilities" className="border-t">
+          <div className="mx-auto w-full max-w-6xl px-5 py-20">
+            <div className="max-w-2xl">
+              <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+                Built for work that actually has to happen.
+              </h2>
+              <p className="mt-4 text-muted-foreground text-pretty">
+                An agent that only advises is a chat window. These agents do the
+                thing, and leave a record of it.
+              </p>
+            </div>
+
+            <div className="mt-12 grid gap-4 sm:grid-cols-2">
+              {CAPABILITIES.map((item) => (
+                <div
+                  key={item.title}
+                  className="rounded-xl border p-6 transition-colors hover:bg-muted/40"
+                >
+                  <span className="flex size-9 items-center justify-center rounded-lg border bg-muted/50">
+                    <item.icon className="size-4" />
+                  </span>
+                  <h3 className="mt-4 font-medium">{item.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
+                    {item.body}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Routines */}
+        <section id="routines" className="border-t bg-muted/25">
+          <div className="mx-auto grid w-full max-w-6xl items-center gap-12 px-5 py-20 lg:grid-cols-2 lg:gap-16">
+            <div>
+              <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+                Say it once. It keeps happening.
+              </h2>
+              <p className="mt-4 text-muted-foreground text-pretty">
+                A routine is an instruction with a clock attached. Edit it by
+                talking to the agent, run it immediately when you cannot wait,
+                or deactivate it without losing its history.
+              </p>
+
+              <ul className="mt-8 space-y-3">
+                {[
+                  "Every weekday at 9am, summarise my unread email.",
+                  "Each Monday, collect last week's updates into Notion.",
+                  "Every evening, check the pricing page and tell me if it changed.",
+                ].map((example) => (
+                  <li
+                    key={example}
+                    className="rounded-lg border bg-background px-4 py-3 text-sm"
+                  >
+                    {example}
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="rounded-xl border bg-background p-6">
+              <h3 className="font-medium">What a run leaves behind</h3>
+              <dl className="mt-5 space-y-4 text-sm">
+                {[
+                  ["Status", "Completed, failed, or still running"],
+                  ["Output", "What the agent produced, in full"],
+                  ["Tools used", "Every call it actually made"],
+                  ["Step log", "Each stage, with its timing"],
+                ].map(([term, detail]) => (
+                  <div
+                    key={term}
+                    className="flex items-baseline justify-between gap-6 border-b pb-3 last:border-0 last:pb-0"
+                  >
+                    <dt className="font-medium">{term}</dt>
+                    <dd className="text-right text-muted-foreground">
+                      {detail}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </div>
+        </section>
+
+        {/* Close */}
+        <section className="border-t">
+          <div className="mx-auto w-full max-w-6xl px-5 py-20">
+            <div className="rounded-2xl bg-foreground px-8 py-14 text-center text-background">
+              <h2 className="mx-auto max-w-xl text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+                Hand over the part you do every morning.
+              </h2>
+              <p className="mx-auto mt-4 max-w-lg text-background/70 text-pretty">
+                Build your first agent in a couple of minutes and let it take
+                the next one.
+              </p>
+              <Button
+                size="lg"
+                variant="outline"
+                className="mt-8 border-transparent bg-background text-foreground hover:bg-background/90"
+                render={<Link href="/workspace/create-agent" />}
+                nativeButton={false}
+              >
+                Create an agent
+                <ArrowRight />
+              </Button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
 }
-
-const styles: Record<string, React.CSSProperties> = {
-  wrapper: {
-    minHeight: "100vh",
-    backgroundColor: "#09090b",
-    color: "#fafafa",
-    fontFamily:
-      "system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif",
-    position: "relative",
-    overflowX: "hidden",
-  },
-  glowTopLeft: {
-    position: "absolute",
-    top: "-150px",
-    left: "-150px",
-    width: "500px",
-    height: "500px",
-    background:
-      "radial-gradient(circle, rgba(56, 189, 248, 0.15) 0%, transparent 70%)",
-    pointerEvents: "none",
-  },
-  glowTopRight: {
-    position: "absolute",
-    top: "-150px",
-    right: "-150px",
-    width: "500px",
-    height: "500px",
-    background:
-      "radial-gradient(circle, rgba(168, 85, 247, 0.15) 0%, transparent 70%)",
-    pointerEvents: "none",
-  },
-  navbar: {
-    position: "sticky",
-    top: 0,
-    zIndex: 50,
-    backdropFilter: "blur(12px)",
-    backgroundColor: "rgba(9, 9, 11, 0.8)",
-    borderBottom: "1px solid rgba(39, 39, 42, 0.8)",
-  },
-  navContainer: {
-    maxWidth: "1200px",
-    margin: "0 auto",
-    padding: "1rem 1.5rem",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  brand: {
-    display: "flex",
-    alignItems: "center",
-    gap: "0.6rem",
-    textDecoration: "none",
-    color: "#fafafa",
-  },
-  brandIcon: {
-    width: "32px",
-    height: "32px",
-    borderRadius: "8px",
-    background: "linear-gradient(135deg, #38bdf8, #818cf8)",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "1rem",
-    fontWeight: 700,
-  },
-  brandText: {
-    fontSize: "1.2rem",
-    fontWeight: 800,
-    letterSpacing: "-0.02em",
-  },
-  brandVersion: {
-    fontSize: "0.7rem",
-    fontWeight: 600,
-    padding: "0.15rem 0.45rem",
-    borderRadius: "9999px",
-    backgroundColor: "#27272a",
-    color: "#38bdf8",
-    border: "1px solid #3f3f46",
-  },
-  navLinks: {
-    display: "flex",
-    gap: "1.75rem",
-    alignItems: "center",
-  },
-  navLink: {
-    color: "#a1a1aa",
-    textDecoration: "none",
-    fontSize: "0.9rem",
-    fontWeight: 500,
-    transition: "color 0.2s",
-  },
-  navAuth: {
-    display: "flex",
-    gap: "0.75rem",
-    alignItems: "center",
-  },
-  signInBtn: {
-    color: "#fafafa",
-    textDecoration: "none",
-    fontSize: "0.875rem",
-    fontWeight: 500,
-    padding: "0.5rem 1rem",
-    borderRadius: "8px",
-    transition: "background-color 0.2s",
-  },
-  getStartedNavBtn: {
-    backgroundColor: "#38bdf8",
-    color: "#09090b",
-    textDecoration: "none",
-    fontSize: "0.875rem",
-    fontWeight: 600,
-    padding: "0.5rem 1rem",
-    borderRadius: "8px",
-    transition: "opacity 0.2s",
-  },
-  heroSection: {
-    maxWidth: "1000px",
-    margin: "0 auto",
-    padding: "5rem 1.5rem 4rem 1.5rem",
-    textAlign: "center",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-  },
-  heroBadge: {
-    display: "inline-flex",
-    alignItems: "center",
-    gap: "0.5rem",
-    padding: "0.4rem 1rem",
-    borderRadius: "9999px",
-    backgroundColor: "rgba(39, 39, 42, 0.6)",
-    border: "1px solid #3f3f46",
-    fontSize: "0.825rem",
-    fontWeight: 500,
-    color: "#e4e4e7",
-    marginBottom: "2rem",
-  },
-  badgePulse: {
-    width: "8px",
-    height: "8px",
-    borderRadius: "50%",
-    backgroundColor: "#38bdf8",
-    boxShadow: "0 0 8px #38bdf8",
-  },
-  heroTitle: {
-    fontSize: "clamp(2.5rem, 5vw, 4.25rem)",
-    fontWeight: 800,
-    lineHeight: 1.15,
-    letterSpacing: "-0.035em",
-    margin: "0 0 1.5rem 0",
-  },
-  gradientText: {
-    background:
-      "linear-gradient(135deg, #38bdf8 0%, #818cf8 50%, #c084fc 100%)",
-    WebkitBackgroundClip: "text",
-    WebkitTextFillColor: "transparent",
-  },
-  heroSubtitle: {
-    fontSize: "clamp(1rem, 2vw, 1.25rem)",
-    color: "#a1a1aa",
-    lineHeight: 1.6,
-    maxWidth: "720px",
-    margin: "0 0 2.5rem 0",
-  },
-  ctaGroup: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "1rem",
-    justifyContent: "center",
-    marginBottom: "3.5rem",
-  },
-  primaryCta: {
-    padding: "0.85rem 2rem",
-    borderRadius: "10px",
-    background: "linear-gradient(135deg, #38bdf8, #60a5fa)",
-    color: "#09090b",
-    fontWeight: 700,
-    fontSize: "1rem",
-    textDecoration: "none",
-    boxShadow: "0 10px 25px -5px rgba(56, 189, 248, 0.4)",
-    transition: "transform 0.2s, box-shadow 0.2s",
-  },
-  secondaryCta: {
-    padding: "0.85rem 2rem",
-    borderRadius: "10px",
-    backgroundColor: "rgba(24, 24, 27, 0.8)",
-    border: "1px solid #3f3f46",
-    color: "#fafafa",
-    fontWeight: 600,
-    fontSize: "1rem",
-    textDecoration: "none",
-    transition: "background-color 0.2s, border-color 0.2s",
-  },
-  terminalBox: {
-    width: "100%",
-    maxWidth: "480px",
-    backgroundColor: "#18181b",
-    border: "1px solid #27272a",
-    borderRadius: "12px",
-    overflow: "hidden",
-    boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.5)",
-    marginBottom: "4rem",
-  },
-  terminalHeader: {
-    display: "flex",
-    alignItems: "center",
-    gap: "6px",
-    padding: "0.6rem 1rem",
-    backgroundColor: "#121214",
-    borderBottom: "1px solid #27272a",
-  },
-  dotRed: {
-    width: "10px",
-    height: "10px",
-    borderRadius: "50%",
-    backgroundColor: "#ef4444",
-  },
-  dotYellow: {
-    width: "10px",
-    height: "10px",
-    borderRadius: "50%",
-    backgroundColor: "#eab308",
-  },
-  dotGreen: {
-    width: "10px",
-    height: "10px",
-    borderRadius: "50%",
-    backgroundColor: "#22c55e",
-  },
-  terminalTitle: { marginLeft: "auto", fontSize: "0.75rem", color: "#71717a" },
-  terminalContent: {
-    padding: "1rem 1.25rem",
-    fontFamily: "monospace",
-    fontSize: "0.925rem",
-    display: "flex",
-    gap: "0.75rem",
-    alignItems: "center",
-    textAlign: "left",
-  },
-  terminalPrompt: { color: "#38bdf8", fontWeight: 700 },
-  terminalCommand: { color: "#e4e4e7" },
-  stackBanner: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "1rem",
-    width: "100%",
-  },
-  stackLabel: {
-    fontSize: "0.75rem",
-    fontWeight: 700,
-    letterSpacing: "0.1em",
-    color: "#71717a",
-  },
-  stackPills: {
-    display: "flex",
-    flexWrap: "wrap",
-    gap: "0.6rem",
-    justifyContent: "center",
-  },
-  stackPill: {
-    fontSize: "0.8rem",
-    fontWeight: 500,
-    color: "#a1a1aa",
-    backgroundColor: "rgba(24, 24, 27, 0.7)",
-    border: "1px solid #27272a",
-    padding: "0.4rem 0.85rem",
-    borderRadius: "9999px",
-  },
-  featuresSection: {
-    maxWidth: "1200px",
-    margin: "0 auto",
-    padding: "5rem 1.5rem",
-  },
-  sectionHeader: {
-    textAlign: "center",
-    maxWidth: "700px",
-    margin: "0 auto 3.5rem auto",
-  },
-  sectionBadge: {
-    fontSize: "0.75rem",
-    fontWeight: 700,
-    letterSpacing: "0.1em",
-    color: "#38bdf8",
-    marginBottom: "0.5rem",
-    display: "block",
-  },
-  sectionTitle: {
-    fontSize: "clamp(1.75rem, 3.5vw, 2.5rem)",
-    fontWeight: 800,
-    letterSpacing: "-0.025em",
-    margin: "0 0 1rem 0",
-  },
-  sectionSubtitle: {
-    fontSize: "1rem",
-    color: "#a1a1aa",
-    lineHeight: 1.6,
-    margin: 0,
-  },
-  featuresGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
-    gap: "1.5rem",
-  },
-  featureCard: {
-    backgroundColor: "#18181b",
-    border: "1px solid #27272a",
-    borderRadius: "16px",
-    padding: "2rem",
-    display: "flex",
-    flexDirection: "column",
-    position: "relative",
-    transition: "border-color 0.2s, transform 0.2s",
-  },
-  featureIconBox: {
-    width: "48px",
-    height: "48px",
-    borderRadius: "12px",
-    backgroundColor: "#27272a",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "1.5rem",
-    marginBottom: "1.25rem",
-  },
-  featureTitle: {
-    fontSize: "1.25rem",
-    fontWeight: 700,
-    margin: "0 0 0.75rem 0",
-    color: "#fafafa",
-  },
-  featureDescription: {
-    fontSize: "0.9rem",
-    color: "#a1a1aa",
-    lineHeight: 1.6,
-    margin: "0 0 1.5rem 0",
-  },
-  featureTag: {
-    marginTop: "auto",
-    fontSize: "0.75rem",
-    fontWeight: 600,
-    color: "#38bdf8",
-    backgroundColor: "rgba(56, 189, 248, 0.08)",
-    border: "1px solid rgba(56, 189, 248, 0.2)",
-    padding: "0.25rem 0.6rem",
-    borderRadius: "6px",
-    alignSelf: "flex-start",
-  },
-  stepsSection: {
-    maxWidth: "1200px",
-    margin: "0 auto",
-    padding: "2rem 1.5rem 5rem 1.5rem",
-  },
-  stepsCard: {
-    backgroundColor: "#121215",
-    border: "1px solid #27272a",
-    borderRadius: "20px",
-    padding: "3rem 2rem",
-    textAlign: "center",
-  },
-  stepsTitle: {
-    fontSize: "1.75rem",
-    fontWeight: 800,
-    marginBottom: "2.5rem",
-  },
-  stepsGrid: {
-    display: "grid",
-    gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
-    gap: "2rem",
-    textAlign: "left",
-  },
-  stepItem: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "0.5rem",
-  },
-  stepNumber: {
-    width: "36px",
-    height: "36px",
-    borderRadius: "50%",
-    backgroundColor: "#38bdf8",
-    color: "#09090b",
-    fontWeight: 800,
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    fontSize: "1.1rem",
-    marginBottom: "0.5rem",
-  },
-  stepHeading: {
-    fontSize: "1.15rem",
-    fontWeight: 700,
-    margin: 0,
-    color: "#fafafa",
-  },
-  stepText: {
-    fontSize: "0.875rem",
-    color: "#a1a1aa",
-    lineHeight: 1.5,
-    margin: 0,
-  },
-  ctaBannerSection: {
-    maxWidth: "1000px",
-    margin: "0 auto",
-    padding: "0 1.5rem 5rem 1.5rem",
-  },
-  ctaBanner: {
-    background:
-      "linear-gradient(135deg, rgba(56, 189, 248, 0.15) 0%, rgba(168, 85, 247, 0.15) 100%)",
-    border: "1px solid rgba(56, 189, 248, 0.3)",
-    borderRadius: "20px",
-    padding: "3.5rem 2rem",
-    textAlign: "center",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "1rem",
-  },
-  ctaBannerTitle: {
-    fontSize: "clamp(1.75rem, 3vw, 2.25rem)",
-    fontWeight: 800,
-    margin: 0,
-  },
-  ctaBannerText: {
-    fontSize: "1rem",
-    color: "#a1a1aa",
-    maxWidth: "550px",
-    margin: 0,
-  },
-  ctaBannerButtons: {
-    marginTop: "1rem",
-  },
-  ctaBannerBtn: {
-    backgroundColor: "#38bdf8",
-    color: "#09090b",
-    fontWeight: 700,
-    fontSize: "1rem",
-    padding: "0.85rem 2rem",
-    borderRadius: "10px",
-    textDecoration: "none",
-    boxShadow: "0 10px 20px -5px rgba(56, 189, 248, 0.4)",
-  },
-  footer: {
-    borderTop: "1px solid #27272a",
-    backgroundColor: "#09090b",
-    padding: "2.5rem 1.5rem",
-  },
-  footerContainer: {
-    maxWidth: "1200px",
-    margin: "0 auto",
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    gap: "1rem",
-    textAlign: "center",
-  },
-  footerBrand: {
-    display: "flex",
-    alignItems: "center",
-    gap: "0.5rem",
-  },
-  footerCopyright: {
-    fontSize: "0.875rem",
-    color: "#71717a",
-    margin: 0,
-  },
-  authorLink: {
-    color: "#a1a1aa",
-    textDecoration: "underline",
-  },
-};

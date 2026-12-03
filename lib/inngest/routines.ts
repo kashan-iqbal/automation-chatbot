@@ -46,13 +46,13 @@ const MAX_OCCURRENCES = 5;
  * already committed. The unique index would block re-queueing it, so the
  * event is re-sent instead.
  */
-const STUCK_QUEUED_MS = 10 * 60 * 1000;
+export const STUCK_QUEUED_MS = 10 * 60 * 1000;
 
 /**
  * A row left "running" this long lost its worker mid-flight. Nothing will
  * ever finish it, so it is failed rather than left looking busy forever.
  */
-const STUCK_RUNNING_MS = 60 * 60 * 1000;
+export const STUCK_RUNNING_MS = 60 * 60 * 1000;
 
 /** Never recover more than this in one tick. */
 const RECOVERY_LIMIT = 50;
